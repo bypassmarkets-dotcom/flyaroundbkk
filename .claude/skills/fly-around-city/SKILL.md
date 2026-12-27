@@ -11,6 +11,17 @@ takes minutes. The time after that goes into making it feel like *that* city.
 Work in this order, and show the person a picture as early as step 3. A skyline they recognise is what gets them excited, and it is also the
 quickest way to find out that something is off.
 
+## First: is the engine here?
+
+This skill drives the tools of the repository it comes from. If the folder you are in has no `pipeline/build.py` and no `tools/serve.mjs`, the
+skill was installed by itself. Then fetch the rest (about 500 MB, most of it Bangkok's data) and work inside that folder from here on:
+
+```bash
+git clone --depth 1 https://github.com/pk-code-pk/flyaroundbkk
+```
+
+Say where you put it, so that the person can find their city again later.
+
 ## 1. Is it a good candidate?
 
 - **Flat ground.** The engine has no hills. Miami, Amsterdam, Singapore, Chicago work; San Francisco, Rio, Hong Kong will look wrong. Say so

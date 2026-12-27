@@ -5,6 +5,8 @@ Chinatown in the rain. And the tools to do the same for another city.
 
 **[Fly now: flyaroundbkk.vercel.app](https://flyaroundbkk.vercel.app)**
 
+**[Make your own city: the Claude Code skill](.claude/skills/fly-around-city/SKILL.md)** ([how](#your-own-city))
+
 Like it? [Buy me a coffee](https://buymeacoffee.com/praneelk) ☕
 
 ![A flying tuk-tuk over the Skytrain at Siam in the rain](docs/bangkok.jpg)
@@ -53,8 +55,15 @@ npm start
 `--replace` makes way for the new city in `data/`; Bangkok's files come back with `git checkout data js/city.js`. More in
 [pipeline/README.md](pipeline/README.md).
 
-**With Claude Code:** open this folder and ask for it: "Make this for Rotterdam". The skill in `.claude/skills/fly-around-city` knows the
-steps, checks the result with its own eyes, and can go on to model the landmarks.
+**With Claude Code:** open this folder and ask for it: "Make this for Rotterdam". The
+[fly-around-city skill](.claude/skills/fly-around-city/SKILL.md) knows the steps, checks the result with its own eyes, and can go on to model
+the landmarks.
+
+To have the skill in every folder, install it from inside Claude Code; it fetches the rest by itself when you name a city:
+
+```
+/plugin install fly-around-city --marketplace pk-code-pk/flyaroundbkk
+```
 
 ![Rotterdam with the Erasmus Bridge, made with the skill](docs/rotterdam.jpg)
 

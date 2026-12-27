@@ -1,0 +1,13 @@
+{
+  "name": "flyaroundbkk",
+  "owner": { "name": "Praneel Khiantani", "url": "https://github.com/pk-code-pk" },
+  "metadata": { "description": "Fly around Bangkok, or make the same for your own city" },
+  "plugins": [
+    {
+      "name": "fly-around-city",
+      "source": "./.claude/skills/fly-around-city",
+      "description": "Turns a city's name into a real 3D version of it that people fly through in the browser",
+      "strict": false
+    }
+  ]
+}
