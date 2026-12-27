@@ -59,10 +59,11 @@ npm start
 [fly-around-city skill](.claude/skills/fly-around-city/SKILL.md) knows the steps, checks the result with its own eyes, and can go on to model
 the landmarks.
 
-To have the skill in every folder, install it from inside Claude Code; it fetches the rest by itself when you name a city:
+To have the skill in every folder, install it from a terminal; it fetches the rest by itself when you name a city:
 
-```
-/plugin install fly-around-city --marketplace pk-code-pk/flyaroundbkk
+```bash
+claude plugin marketplace add pk-code-pk/flyaroundbkk --sparse .claude-plugin .claude/skills
+claude plugin install fly-around-city@flyaroundbkk
 ```
 
 ![Rotterdam with the Erasmus Bridge, made with the skill](docs/rotterdam.jpg)
