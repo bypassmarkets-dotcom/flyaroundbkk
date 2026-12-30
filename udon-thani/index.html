@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>6 ตำบล อ.วังสามหมอ</title>
+<meta name="claude:search" content="เว็บ 3 มิติบินชมจังหวัดอุดรธานีด้วยรถบัสบิน มีตัวเมืองกับหนองประจักษ์ ทะเลบัวแดง คำชะโนด บ้านเชียง และวังสามหมอ สร้างจากข้อมูลแผนที่เปิด ผู้ชมบินเอง เลือกแลนด์มาร์ก ปรับเวลาและอากาศ และเล่นช็อตกล้องแนวนอน 16:9 หรือแนวตั้ง 9:16 ได้ Fly around Udon Thani, Thailand in 3D.">
+<meta name="description" content="">
+<meta name="theme-color" content="#0b0f14">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="site.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<script src="qr.js"></script>
+<script src="refine.js"></script>
+<script>
+// which of the places is on: the hash names a place (#lotus) or one of its landmarks (#ban-diam)
+const PLACES = [{"id":"udon","name":"ตัวเมืองอุดรธานี","spots":["nong-prajak","thung-si-mueang","lak-mueang","prachak","pu-ya","nong-bua","pho","ud-town","station","central","nong-sim","airport"]},{"id":"lotus","name":"ทะเลบัวแดง","spots":["talay-bua-daeng","ban-diam","klang-bueng","nong-han"]},{"id":"khamchanod","name":"คำชะโนด","spots":["kham-chanod","naga-bridge","wat-siri-suttho"]},{"id":"banchiang","name":"บ้านเชียง","spots":["museum","bueng-na-kham","village"]},{"id":"wangsammo","name":"วังสามหมอ","spots":["t-wangsammo","t-nongkung","t-phasuk","t-bayao","t-nongyasai","t-khamkhoksung","forest-park","phan-chat-lake","wat-sumontha","wat-phathep","nong-waeng","city-pillar","crocodile","wat-burapha","fresh-market","district-office","hospital","school","junction","lam-pao","lam-phan-chat"],"groups":[["6 ตำบล","t-"],["ธรรมชาติ","forest-park phan-chat-lake lam-pao lam-phan-chat nong-waeng"],["วัด ศาล ตำนาน","wat-sumontha wat-phathep wat-burapha city-pillar crocodile"],["ในเมือง","fresh-market district-office hospital school junction"]]}];
+let kept = '';
+try { kept = sessionStorage.getItem('place') || ''; } catch {} // where a reload does not bring the hash back
+const at = decodeURIComponent(location.hash.slice(1)) || kept,
+  HERE = PLACES.find((p) => p.id === at || p.spots.includes(at)) || PLACES[0];
+self.CITY_BASE = new URL(HERE.id + '/', document.baseURI).href;
+// the size of the picture: the whole window, or a 16:9 or 9:16 frame in it
+self.frameRatio = 0;
+self.fitFrame = () => {
+  const W = document.documentElement.clientWidth || self.innerWidth, H = self.innerHeight, r = self.frameRatio;
+  self.frameW = r ? Math.round(Math.min(W, H * r)) : W;
+  self.frameH = r ? Math.round(Math.min(H, W / r)) : H;
+  self.frameX = Math.round((W - self.frameW) / 2);
+  self.frameY = Math.round((H - self.frameH) / 2);
+  const s = document.documentElement.style;
+  for (const [k, v] of [['--fx', frameX], ['--fy', frameY], ['--fw', frameW], ['--fh', frameH]]) s.setProperty(k, v + 'px');
+};
+fitFrame();
+addEventListener('resize', fitFrame);
+</script>
+</head>
+<body>
+<canvas id="c" aria-label="ภาพ 3 มิติ" tabindex="0"></canvas>
+<div id="names" aria-hidden="true"></div>
+
+<header>
+  <h1 data-city="name"></h1>
+  <p id="where"><span id="whereName"></span> <span id="whereTh" lang="en"></span></p>
+  <p id="fact"></p>
+</header>
+
+<div id="tools" role="group" aria-label="เครื่องมือ">
+  <button id="snd" class="icon" type="button" aria-pressed="false" aria-label="เสียง" data-tip="เสียง (M)">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path class="spk" d="M4 9.6h3.1L12 5.7v12.6l-4.9-3.9H4z"/>
+      <path class="wave" d="M15.3 8.7a4.6 4.6 0 0 1 0 6.6M17.8 6.3a8 8 0 0 1 0 11.4"/>
+      <path class="mute" d="M4.5 4.5l15 15"/>
+    </svg>
+  </button>
+  <button id="help" class="icon" type="button" aria-label="เกี่ยวกับและแชร์" data-tip="เกี่ยวกับและแชร์">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="8.6"/>
+      <path d="M12 10.6v5.6"/><circle class="dot" cx="12" cy="7.7" r="0.9"/>
+    </svg>
+  </button>
+</div>
+
+<div id="dock">
+  <section id="go" aria-label="สถานที่">
+    <div id="find">
+      <input id="q" type="search" placeholder="ค้นหาสถานที่" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" aria-label="ค้นหาสถานที่">
+      <ul id="hits" role="listbox" aria-label="สถานที่" hidden></ul>
+    </div>
+    <nav id="scenes" aria-label="พื้นที่ในจังหวัดอุดรธานี"></nav>
+    <div id="places" role="group" aria-label="แลนด์มาร์ก"></div>
+  </section>
+  <section id="tune" aria-label="ตั้งค่า">
+    <div class="row">
+      <h2><span class="glyph" aria-hidden="true">◔</span>เวลา</h2>
+      <div id="day" role="group" aria-label="เวลาในวัน">
+        <output id="hm" for="time">17:00</output>
+        <input id="time" type="range" min="0" max="24" step="0.05" value="17" aria-label="เวลาในวัน">
+        <button id="now" type="button" title="ตั้งเวลาเป็นเวลาปัจจุบัน">ตอนนี้</button>
+        <button id="run" type="button" aria-pressed="false" title="เดินเวลาไปทั้งวัน">เล่นทั้งวัน</button>
+      </div>
+    </div>
+    <div class="row">
+      <h2><span class="glyph" aria-hidden="true">☁</span>อากาศ</h2>
+      <div id="sky" role="radiogroup" aria-label="สภาพอากาศ">
+        <button type="button" role="radio" data-k="clear" aria-checked="true" tabindex="0">ฟ้าใส</button>
+        <button type="button" role="radio" data-k="haze" aria-checked="false" tabindex="-1">หมอก</button>
+        <button type="button" role="radio" data-k="rain" aria-checked="false" tabindex="-1">ฝน</button>
+        <button type="button" role="radio" data-k="storm" aria-checked="false" tabindex="-1">พายุ</button>
+      </div>
+    </div>
+    <div class="row">
+      <h2><span class="glyph" aria-hidden="true">◉</span>ภาพ</h2>
+      <div id="look" role="group" aria-label="ภาพ">
+        <button id="film" type="button" aria-pressed="true" title="โทนสีแบบภาพยนตร์">โทนหนัง</button>
+        <button id="lab" type="button" aria-pressed="true" title="แสดงชื่อสถานที่">ป้ายชื่อ</button>
+        <button id="fast" type="button" aria-pressed="false" title="ลดรายละเอียดเพื่อให้ลื่นขึ้น">เน้นลื่น</button>
+      </div>
+    </div>
+    <div id="rest">
+      <button id="hide" type="button" title="ซ่อนปุ่มทั้งหมด (H)">ซ่อนปุ่ม</button>
+      <span>กด H เพื่อซ่อนหรือแสดงปุ่ม</span>
+    </div>
+  </section>
+  <div id="bar">
+    <button id="fly" type="button" title="ขับรถบัสบิน (F)">ขับรถบัสบิน</button>
+    <button id="tour" type="button" class="quiet" title="พาชมสถานที่สำคัญทีละแห่ง">พาชม</button>
+    <button id="goto" type="button" class="quiet" aria-expanded="false" aria-controls="go" aria-label="สถานที่">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6.4-6.1 6.4-11a6.4 6.4 0 1 0-12.8 0C5.6 14.9 12 21 12 21z"/><circle cx="12" cy="10" r="2.3"/></svg>
+      <span class="bar-label">สถานที่</span>
+    </button>
+    <button id="shoot" type="button" class="quiet" aria-expanded="false" aria-controls="studio" aria-label="ช็อตกล้อง">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.2h3.2L9 6h6l1.8 2.2H20v10.3H4z"/><circle cx="12" cy="13.1" r="3.1"/></svg>
+      <span class="bar-label">ช็อต</span>
+    </button>
+    <button id="more" type="button" class="quiet" aria-expanded="false" aria-controls="tune" aria-label="ตั้งค่า">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M8 5v4M16 15v4"/></svg>
+      <span class="bar-label">ตั้งค่า</span>
+    </button>
+  </div>
+</div>
+<div id="wings" role="group" aria-label="การบิน">
+  <button id="map" type="button">แผนที่</button>
+  <button id="land" type="button">ลงจอด</button>
+  <button id="dive" type="button">ดิ่ง</button>
+  <button id="flap" type="button">เร่ง</button>
+</div>
+<p id="hint" class="gone" role="status"></p>
+<p id="credits"><button id="credit" type="button" data-city="credit"></button></p>
+
+<section id="studio" aria-label="ช็อตกล้อง" hidden>
+  <h2>ช็อตกล้อง</h2>
+  <div id="ratio" role="radiogroup" aria-label="ขนาดภาพ">
+    <button type="button" role="radio" data-r="0" aria-checked="true">เต็มจอ</button>
+    <button type="button" role="radio" data-r="1.7777778" aria-checked="false">16:9</button>
+    <button type="button" role="radio" data-r="0.5625" aria-checked="false">9:16</button>
+  </div>
+  <p>ปุ่มจะหายไประหว่างถ่าย แตะภาพหรือกด Esc เพื่อหยุด</p>
+  <ol id="shots"></ol>
+  <button id="studioClose" type="button">ปิด</button>
+</section>
+
+<dialog id="about">
+  <h2 tabindex="-1" autofocus>สิ่งที่เห็นในหน้านี้</h2>
+  <section class="share" aria-label="แชร์">
+    <div id="qrbox" aria-hidden="true"></div>
+    <div class="share-text">
+      <h3>แชร์หน้านี้</h3>
+      <p>สแกนเพื่อเปิดสถานที่นี้ในมือถือ หรือส่งลิงก์ให้เพื่อน</p>
+      <p id="shareUrl"></p>
+      <div class="share-actions">
+        <button id="copy" type="button">คัดลอกลิงก์</button>
+        <button id="shareNative" type="button" hidden>แชร์…</button>
+      </div>
+    </div>
+  </section>
+  <p>อาคารวางตามผังในแผนที่เปิด ความสูงส่วนใหญ่วัดจากดาวเทียม ที่เหลือประมาณจากขนาดอาคาร ถนน แหล่งน้ำ และต้นไม้มาจากข้อมูลแผนที่เปิดเช่นกัน</p>
+  <p>หน้าตาอาคาร รถ ผู้คน และป้ายร้านเป็นภาพจำลอง พื้นดินราบทั้งหมด ไม่มีเนินเขา</p>
+  <p data-extras="udon" hidden>วัด ศาล อนุสาวรีย์ และเป็ดเหลืองปั้นขึ้นใหม่ ตำแหน่งอาคารอ้างอิงแผนที่ แต่ความสูงและลวดลายเป็นงานออกแบบ ตำแหน่งและขนาดของเป็ดเป็นค่าประมาณ</p>
+  <p data-extras="lotus" hidden>ขอบหนองหานเป็นรูปจริง ส่วนกอบัว เรือ และเส้นทางเรือเป็นภาพจำลอง เพราะตำแหน่งที่บัวบานเปลี่ยนไปทุกวัน ดอกบัวขยายใหญ่กว่าจริงเพื่อให้เห็นจากกล้อง</p>
+  <p data-extras="khamchanod" hidden>รูปเกาะ คูน้ำ และความสูงของต้นไม้มาจากข้อมูลดาวเทียม ส่วนต้นชะโนด ศาล และสะพานพญานาคปั้นขึ้นใหม่ ตำแหน่งสะพานและศาลเป็นค่าประมาณ</p>
+  <p data-extras="banchiang" hidden>พิพิธภัณฑ์และศาลากลางน้ำปั้นบนผังจริงจากแผนที่ แต่ความสูงและทรงหลังคาเป็นงานออกแบบ</p>
+  <p data-extras="wangsammo" hidden>ศาลหลักเมือง จระเข้บักเฮ้า และวัดบูรพาปั้นโดยเทียบกับภาพโดรน ที่ว่าการอำเภอปั้นตามผังในแผนที่และภาพถ่ายด้านหน้า ขนาดที่แผนที่ไม่ได้บอกเป็นค่าประมาณ</p>
+  <p>รถบัสบินปั้นตามภาพถ่ายรถสายอุดรธานี–วังสามหมอ ด้านขวาและท้ายรถออกแบบให้เข้าชุดกัน ป้ายทะเบียนเป็นของสมมติ</p>
+  <h3>วิธีบังคับ</h3>
+  <p class="touch">แตะแล้วลากเพื่อขับรถบัส แตะอีกนิ้วเพื่อเร่ง บนแผนที่ใช้นิ้วเดียวเลื่อน สองนิ้วหมุน เอียง และซูม</p>
+  <p class="keys">F ขับรถบัส, เมาส์บังคับทิศ, Space หรือ W เร่ง, S ดิ่ง, E ลงจอดบนหลังคา, Esc กลับแผนที่ บนแผนที่ใช้ W A S D เลื่อน, Q กับ E หมุน, + กับ − ซูม กด H ซ่อนปุ่ม และ M เปิดหรือปิดเสียง</p>
+  <h3>ความลื่น</h3>
+  <p>หน้านี้ปรับความละเอียดตามแรงเครื่องเอง ถ้ายังกระตุกให้กด เน้นลื่น</p>
+  <p id="diag"></p>
+  <h3>แหล่งข้อมูล</h3>
+  <ul id="sources"><li>Fly around Bangkok (MIT), three.js (MIT), earcut (ISC)</li></ul>
+  <form method="dialog"><button class="dialog-close">ปิด</button></form>
+</dialog>
+
+<div id="load" role="status"><img id="cover" src="data:," alt=""><b id="loadName"></b><span id="loadText">กำลังเริ่ม</span><i><em id="loadBar"></em></i></div>
+<script>
+{
+  const $ = (i) => document.getElementById(i);
+  $('cover').src = HERE.id + '/cover.jpg';
+  $('loadName').textContent = HERE.name;
+  $('scenes').append(...PLACES.map((p) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = p.name;
+    b.dataset.place = p.id;
+    b.setAttribute('aria-current', String(p === HERE));
+    b.onclick = () => {
+      if (p === HERE) return;
+      try { sessionStorage.setItem('place', p.id); } catch {}
+      location.hash = p.id;
+      location.reload();
+    };
+    return b;
+  }));
+  // ---- one sheet at a time over the bar: the places, or the settings (.more, kept by the engine) ----
+  const body = document.body.classList;
+  const go = (on) => {
+    if (on && body.contains('more')) $('more').click();
+    body.toggle('go', on);
+    $('goto').setAttribute('aria-expanded', String(on));
+  };
+  $('goto').onclick = () => go(!body.contains('go'));
+  $('more').addEventListener('click', () => go(false));
+  $('c').addEventListener('pointerdown', () => go(false));
+  for (const i of ['fly', 'tour']) $(i).addEventListener('click', () => go(false));
+  // chosen: the picture is the answer, so the sheet makes room for it
+  $('places').addEventListener('click', (e) => e.target.closest('button') && go(false));
+  $('q').addEventListener('keydown', (e) => e.key === 'Enter' && go(false));
+  $('hits').addEventListener('pointerdown', (e) => e.target.closest('[role=option]') && go(false));
+  // the engine lists the landmarks in one row; a long row is put into groups
+  const sort = () => {
+    for (const [name, ids] of HERE.groups || []) {
+      const g = document.createElement('div'), t = document.createElement('h2');
+      t.textContent = name;
+      const own = [...$('places').querySelectorAll(':scope > button')].filter((b) =>
+        ids.endsWith('-') ? b.dataset.id.startsWith(ids) : ids.split(' ').includes(b.dataset.id));
+      if (!own.length) continue;
+      g.append(t, ...own);
+      $('places').append(g);
+    }
+  };
+  // ---- camera shots ----
+  const panel = $('studio');
+  const open = (on) => {
+    panel.hidden = !on;
+    $('shoot').setAttribute('aria-expanded', String(on));
+    if (on) go(false);
+    if (on && body.contains('more')) $('more').click();
+    if (!on) ratio(0);
+    else panel.querySelector('button').focus({ preventScroll: true });
+  };
+  const ratio = (r) => {
+    frameRatio = r;
+    document.body.classList.toggle('framed', !!r);
+    for (const b of $('ratio').children) b.setAttribute('aria-checked', String(+b.dataset.r === r));
+    fitFrame();
+    dispatchEvent(new Event('resize'));
+  };
+  for (const b of $('ratio').children) b.onclick = () => ratio(+b.dataset.r);
+  let playing = false;
+  const done = () => {
+    playing = false;
+    document.body.classList.remove('rolling');
+    SHOTS.stop();
+  };
+  addEventListener('city-ready', () => {
+    sort();
+    const f = $('fast'), g = B.gov;
+    f.setAttribute('aria-pressed', String(!!g.held));
+    f.onclick = () => {
+      const on = !g.held;
+      g.hold(on ? g.rungs - 1 : null);
+      f.setAttribute('aria-pressed', String(on));
+      try { localStorage.setItem('city-fast', on ? '1' : '0'); } catch {}
+    };
+    $('credit').addEventListener('click', () => openAbout());
+    $('diag').textContent = `ตอนนี้ ${Math.round(1000 / (g.pace || 1000))} เฟรมต่อวินาที ความละเอียดระดับ ${g.rungs - g.level} จาก ${g.rungs} การ์ดจอ ${B.card || 'ไม่ทราบ'}`;
+    $('shots').append(...SHOTS.list.map((s) => {
+      const l = document.createElement('li'), b = document.createElement('button'), t = document.createElement('small');
+      b.type = 'button';
+      b.textContent = s.name;
+      t.textContent = s.sec + ' วินาที';
+      b.append(t);
+      b.onclick = () => {
+        playing = true;
+        document.body.classList.add('rolling');
+        document.activeElement.blur();
+        SHOTS.play(s.id, () => setTimeout(() => playing && done(), 900));
+      };
+      l.append(b);
+      return l;
+    }));
+  });
+  // ---- about, share and QR ----
+  const about = $('about');
+  const shareLink = () => location.origin + location.pathname + (location.hash || '#' + HERE.id);
+  const drawShare = () => {
+    const url = shareLink();
+    $('shareUrl').textContent = url;
+    const box = $('qrbox');
+    box.innerHTML = window.QR ? QR.svg(url, { px: 236, quiet: 2, light: '#ffffff', dark: '#0b0f14' }) : '';
+    $('shareNative').hidden = !navigator.share;
+  };
+  const openAbout = () => {
+    if (!about.open) {
+      drawShare();
+      about.showModal();
+    }
+  };
+  $('help').onclick = openAbout;
+  $('help').setAttribute('aria-haspopup', 'dialog');
+  $('shareNative').onclick = async () => {
+    try { await navigator.share({ title: document.title, url: shareLink() }); } catch {}
+  };
+  $('copy').onclick = async () => {
+    const url = shareLink(), b = $('copy');
+    let ok = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        ok = true;
+      }
+    } catch {}
+    if (!ok) {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      ta.style.cssText = 'position:fixed;opacity:0';
+      document.body.append(ta);
+      ta.select();
+      try { ok = document.execCommand('copy'); } catch {}
+      ta.remove();
+    }
+    b.textContent = ok ? 'คัดลอกแล้ว' : 'คัดลอกไม่ได้';
+    setTimeout(() => (b.textContent = 'คัดลอกลิงก์'), 1800);
+  };
+  about.addEventListener('close', () => ($('copy').textContent = 'คัดลอกลิงก์'));
+  $('shoot').onclick = () => open(panel.hidden);
+  $('studioClose').onclick = () => open(false);
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (playing) (e.stopImmediatePropagation(), done());
+    else if (!panel.hidden) (e.stopImmediatePropagation(), open(false), $('shoot').focus());
+    else if (body.contains('go') && e.target !== $('q')) (e.stopImmediatePropagation(), go(false), $('goto').focus());
+  }, true);
+  document.addEventListener('pointerdown', () => playing && done(), true);
+  addEventListener('hashchange', () => about.open && drawShare());
+  const s = document.createElement('script');
+  s.type = 'module';
+  s.src = HERE.id + '/js/main.js';
+  document.body.append(s);
+}
+</script>
+</body>
+</html>
