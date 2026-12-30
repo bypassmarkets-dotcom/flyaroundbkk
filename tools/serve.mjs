@@ -1,6 +1,7 @@
-// Shows the page on this computer:  node tools/serve.mjs [--port 8000] [--data DIR] [--city FILE] [--root DIR]
+// Shows the page on this computer:  node tools/serve.mjs [--port 8000] [--host 127.0.0.1] [--data DIR] [--city FILE] [--root DIR]
 //   --data, --city   another city, without copying its files into the repository
 //   --root           another copy of the page, such as dist/
+//   --host           the address to listen on (0.0.0.0 makes it reachable from other machines)
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,7 +26,7 @@ const inside = (dir, name) => {
 };
 const exists = (f) => f && fs.existsSync(f) && fs.statSync(f).isFile();
 /** seen: called with the path of every file asked for and whether it was there. -> { url, close() } */
-export async function serve({ port = 8000, root = repo, data, city, seen } = {}) {
+export async function serve({ port = 8000, host = '127.0.0.1', root = repo, data, city, seen } = {}) {
   root = path.resolve(root);
   data = data && path.resolve(data);
   const find = (name) => {
@@ -67,15 +68,15 @@ export async function serve({ port = 8000, root = repo, data, city, seen } = {})
       a.writeHead(400, { 'content-type': 'text/plain' }).end(String(e.message));
     }
   });
-  await new Promise((ok, no) => server.once('error', no).listen(port, '127.0.0.1', ok));
+  await new Promise((ok, no) => server.once('error', no).listen(port, host, ok));
   return {
-    url: `http://127.0.0.1:${server.address().port}/`,
+    url: `http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${server.address().port}/`,
     close: () => (server.closeAllConnections(), new Promise((ok) => server.close(ok))),
   };
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
   const { values: o } = parseArgs({
-    options: { port: { type: 'string' }, data: { type: 'string' }, city: { type: 'string' }, root: { type: 'string' } },
+    options: { port: { type: 'string' }, host: { type: 'string' }, data: { type: 'string' }, city: { type: 'string' }, root: { type: 'string' } },
   });
   const s = await serve({ ...o, port: +(o.port ?? 8000) });
   console.log(s.url);
